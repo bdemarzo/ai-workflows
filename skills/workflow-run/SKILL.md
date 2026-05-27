@@ -85,7 +85,7 @@ Reviewer-count rules:
 1. Confirm the workflow ask, work type, slug, constraints, role bindings, and required gates before `idea-create`.
 2. Create or update `run.md`; record artifact paths and role bindings.
 3. Re-ground on `run.md` plus current source artifacts before delegating each phase.
-4. Delegate the current create or implementation phase to the owning operator using artifact paths and saved decisions.
+4. Delegate the current create, review, implementation, or helper task with the standard delegation packet and exact artifact paths.
 5. Verify the created or updated source artifact before launching review.
 6. Delegate the formal review stage to the resolved reviewers.
 7. Write the consolidated official review round.

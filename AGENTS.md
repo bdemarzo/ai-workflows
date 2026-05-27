@@ -42,6 +42,7 @@ Do not store install-target runtime directories such as root `.codex/`, `.agents
 - At stage transitions, close or release stage-specific operator/reviewer subagents after their outputs are captured in repo markdown artifacts; then spawn fresh subagents for the next stage from the role registry.
 - Do not carry prior-stage subagents into a new stage except for active bounded work that remains inside the current stage and does not block stage transition.
 - Delegate from exact artifact paths, assigned persona/lens, and saved decisions. Avoid broad repo scans unless a specific finding or implementation need requires them.
+- Delegate to every operator, reviewer, and helper subagent with the standard delegation packet: `Task`, `Persona/lens`, `Read first`, `Scope`, `Return only`, and `Token budget`.
 - Before reclaiming, replacing, or aborting a stalled official operator, ask for progress, get the user's recovery choice, and record the decision/evidence in repo markdown artifacts.
 - Prefer sequential reviewers on constrained hosts; use parallel reviewers only when responsiveness is acceptable.
 

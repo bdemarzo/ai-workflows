@@ -4,6 +4,7 @@ Read this before delegating to subagents, preparing review prompts, handling foc
 
 ## Delegation
 
+- every operator, reviewer, and helper subagent prompt must use the standard delegation packet below
 - delegate with exact artifact paths, the assigned persona/lens, and the specific decision or artifact needed next
 - instruct subagents to read named markdown artifacts first and treat them as primary context
 - delegate with artifact paths instead of pasted artifact contents whenever files are available in the workspace
@@ -28,7 +29,7 @@ Read this before delegating to subagents, preparing review prompts, handling foc
 
 ## Delegation Packet
 
-Use this compact shape when prompting operators, reviewers, or helpers:
+Use this compact shape when prompting operators, reviewers, or helpers. Do not delegate official workflow work without it.
 
 ```md
 Task:
@@ -38,6 +39,14 @@ Scope:
 Return only:
 Token budget:
 ```
+
+Field requirements:
+- `Task`: the concrete artifact, review, implementation, remediation, or support question
+- `Persona/lens`: the resolved official persona and concrete agent, or helper role when not official
+- `Read first`: exact repo artifact paths or narrow file/symbol references; avoid pasted artifact bodies when files are available
+- `Scope`: what is in bounds and what must not be scanned or changed
+- `Return only`: allowed output shape, usually decisions, findings, edits made, and unresolved blockers
+- `Token budget`: concise word or bullet budget appropriate to the stage
 
 Recommended defaults:
 - operator source-artifact draft or revision: concise artifact, no process narrative

@@ -33,6 +33,8 @@ This repository defines a guided workflow where the active AI session is the orc
 - Operators own source artifacts, accepted revisions, implementation work, and remediation work.
 - Reviewers provide findings and recommendations; they do not own source artifacts.
 - The orchestrator writes official consolidated review rounds and owns stage advancement.
+- At each stage transition, close or release stage-specific subagents after their outputs are captured in repo markdown artifacts, then spawn fresh subagents for the next stage from the role registry.
+- Do not carry prior-stage subagents into a new stage except for active bounded work that remains inside the current stage and does not block stage transition.
 - If an official operator appears stalled, the orchestrator asks that subagent for progress before changing ownership.
 - User approval is required after idea review resolution, spec review resolution, plan review resolution, implementation-review resolution, and final-review gap resolution plus docs close-out.
 

@@ -2,20 +2,21 @@
 
 ## Purpose
 
-This repository ships portable workflow skill packages plus optional Codex and Copilot adapter source for guided product and engineering work.
+This repository is a unified AI work catalog containing reusable portable skills, workflow-stage skills, optional Codex and Copilot runtime adapters, and plugin/marketplace package templates.
 
-Use this file for repo-specific operating rules when changing skills, adapters, installer behavior, or docs. `README.md` remains the human-facing workflow contract.
+Use this file for repo-specific operating rules when changing skills, adapters, installer behavior, or docs. `README.md` is the human-facing catalog, including the workflow contract.
 
 ## Source Of Truth
 
-- `skills/` is the canonical portable workflow contract.
-- `README.md` is the canonical human-facing description of stages, artifact paths, install behavior, and adapter shape.
+- `skills/` is the canonical source for portable skill packages. Workflow-stage skills define the workflow procedure; reusable skills such as `yagni` and `plan-and-delegate` are independently usable and separate from the stage sequence.
+- `README.md` is the canonical human-facing description of the overall catalog, including workflow stages, artifact paths, install behavior, and adapter/package guidance.
 - `adapters/` contains runtime-specific persona/config/metadata source only; it must not become a second source of truth for stage behavior.
-- Keep skill folder names, `name:` frontmatter, README stage names, and role registries aligned.
+- Keep skill folder names and `name:` frontmatter aligned; keep workflow stage names in the README and role registries aligned.
 
 ## Layout
 
 - `skills/<skill>/SKILL.md` - canonical skill body
+- `skills/yagni/` and `skills/plan-and-delegate/` - reusable portable skills, separate from the workflow stage sequence
 - `skills/<skill>/assets/` - skill-local templates
 - `skills/<skill>/references/` - progressive-disclosure reference docs linked from `SKILL.md`
 - `adapters/codex/` - Codex agents, config, role registry, and skill metadata overlays

@@ -1,10 +1,19 @@
 # ai-workflows
 
-Portable workflow skills for AI-assisted product and engineering work, plus optional runtime adapter layers for named subagents.
+Unified AI work catalog for reusable portable skills, guided workflow-stage skills, optional runtime adapters, and plugin/marketplace package templates.
 
-This repository defines a guided workflow where the active AI session is the orchestrator and subagents act as operators and reviewers. The workflow moves through idea, spec, plan, implementation, implementation review, final review, and docs close-out with explicit user gates between major phases.
+One part of the catalog is a guided product and engineering workflow where the active AI session is the orchestrator and subagents act as operators and reviewers. It moves through idea, spec, plan, implementation, implementation review, final review, and docs close-out with explicit user gates between major phases.
 
 ## What Ships
+
+### Reusable skills
+
+- `yagni`: evaluates whether complexity is justified and guides simplification.
+- `plan-and-delegate`: orchestrates planning and delegation for implementation work.
+
+These reusable skills can be used independently. They are not workflow stages and are not role-registry entries.
+
+### Workflow-stage skills
 
 - `workflow-run`: orchestrates the full workflow.
 - Create-stage skills:
@@ -19,9 +28,20 @@ This repository defines a guided workflow where the active AI session is the orc
   - `implementation-review`
   - `final-review`
 - `skeptical-review`: optional manual pressure-test outside the main workflow.
+
+The workflow phase order, stage names, registry bindings, and runtime adapter behavior remain the contract described below.
+
+### Runtime adapters
+
 - `adapters/codex/`: source files for the optional Codex adapter.
 - `adapters/copilot/`: source files for the optional GitHub Copilot adapter.
+
+### Package templates
+
 - `packages/codex-plugin/` and `marketplaces/codex-local/`: source templates for Codex plugin packaging and local marketplace metadata.
+
+### Repository tooling
+
 - `scripts/check_workflow_artifacts.py`: lightweight consistency checker for skill packages and concise workflow dossiers.
 
 ## Core Model

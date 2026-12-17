@@ -26,13 +26,15 @@ Give the worker a self-contained task containing:
 - Explicit files or modules it owns, plus boundaries it must not cross.
 - The expected validation and what to report when validation is unavailable or fails.
 
-Set the worker's reasoning effort to the lowest supported level that is still below the orchestrator's current effort and suitable for the implementation. Prefer a lower effort on the same model; change to a supported lighter model only when needed to achieve a lower effort. Never claim a reduction if the available settings do not allow one. Use an implementation/worker role when the tool supports roles. Do not ask the worker to commit, publish, deploy, or perform other external actions unless the user requested that action.
+Select a worker using the runtime's available model and effort settings, subject to user and higher-priority runtime instructions. Choose the least costly suitable option when reliable comparable costs are available; consider task complexity, coding and tool capabilities, context needs, and validation. Use a suitably low supported reasoning effort where configurable. Do not assume effort levels or capabilities are comparable across models. Consult [model selection guidance](references/model-selection.md) for discovery, provider sources, and fallbacks. Never claim a cost saving or reasoning reduction that cannot be established.
+
+Use an implementation/worker role when the tool supports roles. Do not ask the worker to commit, publish, deploy, or perform other external actions unless the user requested that action.
 
 If subagent delegation is unavailable, tell the user and present the settled plan rather than silently taking over the worker's implementation role.
 
 ## Monitor and review
 
-Wait on the worker's progress instead of repeatedly polling without new information. Redirect it when it departs from the agreed scope, conflicts with repository instructions, or misses an acceptance criterion. If it encounters a blocker, decide whether a bounded follow-up can resolve it; bring material product decisions back to the user.
+Wait on the worker's progress instead of repeatedly polling without new information. Redirect it when it departs from the agreed scope, conflicts with repository instructions, or misses an acceptance criterion. If it encounters a blocker, decide whether a bounded follow-up or a more capable available worker can resolve it; bring material product decisions back to the user.
 
 When the worker reports completion, independently inspect the resulting worktree diff and changed files against the plan. Check for unintended scope changes, broken caller contracts, violated invariants, and incomplete requirements. Follow applicable repository and user instructions for validation. If a concrete gap remains, send a focused correction to the worker and review the new result. Do not treat the worker's summary or a passing check as proof of requirements it did not exercise.
 

@@ -4,7 +4,7 @@ Unified AI work catalog for reusable portable skills, guided workflow-stage skil
 
 One part of the catalog is a guided product and engineering workflow where the active AI session is the orchestrator and subagents act as operators and reviewers. It moves through idea, spec, plan, implementation, implementation review, final review, and docs close-out with explicit user gates between major phases.
 
-## What Ships
+## What's Included
 
 ### Independent skills
 
@@ -44,6 +44,55 @@ Workflow skills live together in `workflow/skills/`. Their phase order, stage na
 ### Repository tooling
 
 - `scripts/check_workflow_artifacts.py`: lightweight consistency checker for skill packages and concise workflow dossiers.
+
+## Install
+
+From a target repository root:
+
+```powershell
+python C:\path\to\ai-workflows\install.py --runtime codex
+python C:\path\to\ai-workflows\install.py --runtime copilot
+```
+
+Install independent skills without the workflow bundle or runtime adapter:
+
+```powershell
+python C:\path\to\ai-workflows\install.py --runtime codex --skill yagni
+python C:\path\to\ai-workflows\install.py --runtime copilot --skill plan-and-delegate --skill code-health
+```
+
+By default, installation deploys the coordinated workflow bundle and its runtime adapter. For Codex, this installs:
+
+- namespaced skill packages into `.agents/skills/ai-workflows-*`
+- namespaced persona agents into `~/.codex/agents/ai-workflows-*`
+- role registry, runtime config, and manifest into `.codex/ai-workflows/`
+
+For Copilot, this installs:
+
+- namespaced skill packages into `.github/skills/ai-workflows-*`
+- namespaced custom agent profiles into `.github/agents/ai-workflows-*`
+- role registry, runtime config, library instructions, and manifest into `.github/ai-workflows/`
+
+Useful installer options:
+
+- `--runtime codex`: install the Codex adapter
+- `--runtime copilot`: install the GitHub Copilot adapter
+- `--scope project`: install into the target repository; this is the default
+- `--scope user`: install into the current user's profile for the selected runtime
+- `--dry-run`: show planned changes without writing files
+- `--force`: compatibility option; installs overwrite ai-workflows target files by default
+- `--legacy-codex-skills`: for Codex only, install skills to `.codex/skills` for project scope or `~/.codex/skills` for user scope
+- `--namespace <name>`: prefix deployed skills and agents; defaults to `ai-workflows`
+- `--legacy-names`: preserve the older flat deployed names instead of namespace-prefixed names
+- `--uninstall`: remove files recorded in the selected runtime/scope manifest
+- `--skill <name>`: install or uninstall an independent skill. Repeat for `yagni`, `plan-and-delegate`, and `code-health`. A standalone selection never installs an adapter.
+- `--no-adapter`: install only skills
+- `--no-skills`: install only the adapter
+- `--target <path>`: install into a specific existing directory
+
+By default, installed files are namespace-prefixed so they are easy to distinguish from project-local skills and agents. The installer rewrites deployed skill frontmatter, deployed agent names, and the installed role registry so official bindings point at the namespaced agents. It writes one manifest under the runtime's `ai-workflows` directory and retains entries for independently selected packages across workflow bundle upgrades. `--uninstall` without `--skill` removes the workflow bundle while preserving independent skills. `--uninstall --skill <name>` removes only the selected independent skill. For Codex project-scope installs, the manifest may include absolute managed entries under `~/.codex/agents` because Codex discovers agents from the user profile.
+
+For manual installation, copy the desired skill folders into the runtime's skill directory. Workflow installations also require the corresponding adapter agents, registry, and configuration. Run `python install.py --help` for all installer options.
 
 ## Core Model
 
@@ -149,155 +198,15 @@ When an official operator subagent appears stalled, blocked, or materially slowe
 
 ## Review Output Rules
 
-Saved review rounds should be concise and findings-first:
+Review rounds are concise and findings-first. Record the reviewer roster, concrete agent identities when available, each reviewer's synopsis, actionable findings, meaningful disagreements, and the recommendation. Merge overlapping findings and omit empty sections. Focus re-reviews on the prior finding and changed area. Record handoff gaps, missing baseline evidence, and milestones that cannot be independently validated as findings.
 
-- keep reviewer rosters visible
-- record concrete agent id and display name when the runtime exposes them
-- keep reviewer inputs to up to three consequential findings, one recommendation, and only necessary rationale
-- preserve one-sentence reviewer synopses without transcript-style detail
-- merge overlapping findings
-- omit empty boilerplate sections such as `Meaningful Disagreements`, `Suggested Revisions`, or `Outstanding Dissent`
-- keep review rounds compact unless material findings require more
-- for focused re-reviews, inspect only the prior finding, current artifact, and changed area
-- record markdown-artifact handoff gaps as findings when they would block restartability
-- for enhancement work, record greenfield drift, missing baseline evidence, mixed current/changed/preserved behavior, or acceptance criteria that miss the actual delta as findings
-- for plan reviews, record loose task-list steps, broken intermediate states, or missing per-milestone build/test checks as findings
-- use review rounds for meaningful decision trees, rejected options, and changes since the prior round; do not copy that history into the source artifacts after a decision is accepted
-
-Before docs close-out, run a drift sweep across the idea, spec, plan, execution evidence when present, and latest review rounds. Fix stale wording where later accepted decisions superseded earlier artifact language.
+Before docs close-out, check the source artifacts and latest review rounds for wording superseded by accepted decisions.
 
 ## Runtime Adapters
 
-The portable workflow contract lives in `workflow/skills/`; independent skill packages live in `skills/`. Runtime adapter source files live under `adapters/` so this repository does not accidentally behave like an already-installed Codex or Copilot target. The installer is responsible for writing real runtime directories such as `.codex/`, `.agents/`, and `.github/` into a target repository or user profile.
+The workflow uses the concrete agent bindings in the selected runtime's role registry. Adapters contain persona definitions and runtime configuration, while workflow procedures live in `workflow/skills/`. Codex discovers persona agents under `~/.codex/agents`, including for project-scope installs. Copilot installs its custom agents under `.github/agents/` in the selected scope.
 
-Registry `allowed_substitutions` entries are persona labels; paired `allowed_substitution_agents` entries are the concrete runtime agent IDs to use when that substitution is selected.
-
-### Codex
-
-Codex adapter source:
-
-- `adapters/codex/agents/`: concrete persona agent definitions
-- `adapters/codex/role-registry.toml`: stage-to-persona-to-agent bindings
-- `adapters/codex/config.toml`: subagent runtime settings
-- `adapters/codex/skill-metadata/`: optional Codex app metadata overlaid onto installed skills
-
-Codex project-scope install destinations:
-
-- target `.agents/skills/ai-workflows-*`: default repo-local Codex skill install location
-- user `~/.codex/agents/ai-workflows-*.toml`: persona agent definitions required by Codex agent discovery
-- target `.codex/ai-workflows/role-registry.toml` and `.codex/ai-workflows/config.toml`: runtime binding/config
-- target `.codex/ai-workflows/manifest.json`: managed install manifest for upgrade and uninstall
-
-Codex user-scope install destinations:
-
-- user `~/.agents/skills/ai-workflows-*`: default user Codex skill install location
-- user `~/.codex/agents/ai-workflows-*.toml`: persona agent definitions
-- user `~/.codex/ai-workflows/role-registry.toml` and `~/.codex/ai-workflows/config.toml`: runtime binding/config
-- user `~/.codex/ai-workflows/manifest.json`: managed install manifest for upgrade and uninstall
-
-Official Codex workflow delegation must use the concrete `agent` value resolved from `.codex/ai-workflows/role-registry.toml`. Generic helpers such as `worker`, `explorer`, or `default` may support sidecar discovery, but prompt text alone does not make them official workflow operators or reviewers.
-
-Codex persona agents generally inherit the current session model so newer models such as GPT-5.5 are used when selected and available. The documentation maintainer remains pinned to a smaller model for concise docs work.
-
-Current Codex runtime note: Codex agent discovery requires persona agents under `~/.codex/agents`, so the Codex installer always writes agent definitions there. Project scope remains the default for skills, role registry, config, and manifest so the workflow package can still travel with the target repository.
-
-Optional Codex approval review setting:
-
-```toml
-approval_policy = "on-request"
-approvals_reviewer = "auto_review"
-```
-
-This pre-reviews eligible approval prompts when supported, but it does not replace workflow product/user gates. Teams may also configure Codex hooks to run `python scripts/check_workflow_artifacts.py --root .`; hooks are not enabled by default.
-
-### GitHub Copilot
-
-Copilot adapter source:
-
-- `adapters/copilot/agents/*.agent.md`: concrete Copilot custom agent profiles for workflow personas
-- `adapters/copilot/role-registry.toml`: stage-to-persona-to-agent bindings
-- `adapters/copilot/config.toml`: runtime orchestration settings
-- `adapters/copilot/copilot-instructions.md`: concise repository instructions for Copilot
-
-Copilot project-scope install destinations:
-
-- target `.github/skills/ai-workflows-*`: installed copies of canonical skill packages from `skills/`
-- target `.github/agents/ai-workflows-*.agent.md`: concrete Copilot custom agent profiles
-- target `.github/ai-workflows/role-registry.toml` and `.github/ai-workflows/config.toml`: project runtime binding/config
-- target `.github/ai-workflows/copilot-instructions.md`: library Copilot instructions for teams to include or inspect
-- target `.github/ai-workflows/manifest.json`: managed install manifest for upgrade and uninstall
-
-Copilot user-scope install destinations:
-
-- user `~/.github/skills/ai-workflows-*`: installed copies of canonical skill packages from `skills/`
-- user `~/.github/agents/ai-workflows-*.agent.md`: concrete Copilot custom agent profiles
-- user `~/.github/ai-workflows/role-registry.toml` and `~/.github/ai-workflows/config.toml`: runtime binding/config
-- user `~/.github/ai-workflows/copilot-instructions.md`: library Copilot instructions for teams to include or inspect
-- user `~/.github/ai-workflows/manifest.json`: managed install manifest for upgrade and uninstall
-
-Official Copilot workflow delegation must use the concrete `agent` value resolved from `.github/ai-workflows/role-registry.toml`. The Copilot adapter defaults to project-local skill and custom-agent locations so it can travel with the target repository.
-
-### Codex Plugin Templates
-
-Plugin packaging source lives under `packages/codex-plugin/`, and local marketplace source lives under `marketplaces/codex-local/`. These are source templates, not active root-level Codex plugin installation files. Build or copy them into an actual marketplace root when testing plugin installation.
-
-## Install
-
-From a target repository root:
-
-```powershell
-python C:\path\to\ai-workflows\install.py --runtime codex
-python C:\path\to\ai-workflows\install.py --runtime copilot
-```
-
-Install independent skills without the workflow bundle or runtime adapter:
-
-```powershell
-python C:\path\to\ai-workflows\install.py --runtime codex --skill yagni
-python C:\path\to\ai-workflows\install.py --runtime copilot --skill plan-and-delegate --skill code-health
-```
-
-By default, installation deploys the coordinated workflow bundle and its runtime adapter. For Codex, this installs:
-
-- namespaced skill packages into `.agents/skills/ai-workflows-*`
-- namespaced persona agents into `~/.codex/agents/ai-workflows-*`
-- role registry, runtime config, and manifest into `.codex/ai-workflows/`
-
-For Copilot, this installs:
-
-- namespaced skill packages into `.github/skills/ai-workflows-*`
-- namespaced custom agent profiles into `.github/agents/ai-workflows-*`
-- role registry, runtime config, library instructions, and manifest into `.github/ai-workflows/`
-
-Useful installer options:
-
-- `--runtime codex`: install the Codex adapter
-- `--runtime copilot`: install the GitHub Copilot adapter
-- `--scope project`: install into the target repository; this is the default
-- `--scope user`: install into the current user's profile for the selected runtime
-- `--dry-run`: show planned changes without writing files
-- `--force`: compatibility option; installs overwrite ai-workflows target files by default
-- `--legacy-codex-skills`: for Codex only, install skills to `.codex/skills` for project scope or `~/.codex/skills` for user scope
-- `--namespace <name>`: prefix deployed skills and agents; defaults to `ai-workflows`
-- `--legacy-names`: preserve the older flat deployed names instead of namespace-prefixed names
-- `--uninstall`: remove files recorded in the selected runtime/scope manifest
-- `--skill <name>`: install or uninstall an independent skill. Repeat for `yagni`, `plan-and-delegate`, and `code-health`. A standalone selection never installs an adapter.
-- `--no-adapter`: install only skills
-- `--no-skills`: install only the adapter
-- `--target <path>`: install into a specific existing directory
-
-By default, installed files are namespace-prefixed so they are easy to distinguish from project-local skills and agents. The installer rewrites deployed skill frontmatter, deployed agent names, and the installed role registry so official bindings point at the namespaced agents. It writes one manifest under the runtime's `ai-workflows` directory and retains entries for independently selected packages across workflow bundle upgrades. `--uninstall` without `--skill` removes the workflow bundle while preserving independent skills. `--uninstall --skill <name>` removes only the selected independent skill. For Codex project-scope installs, the manifest may include absolute managed entries under `~/.codex/agents` because Codex discovers agents from the user profile.
-
-Manual install is also supported:
-
-| Runtime | Project scope | User scope |
-| --- | --- | --- |
-| Codex | copy skills as `.agents/skills/ai-workflows-*`, overlay `adapters/codex/skill-metadata/`, copy agents as `~/.codex/agents/ai-workflows-*`, and copy config/registry/manifest into `.codex/ai-workflows/` | copy skills under `~/.agents/skills/` and agents/config/registry/manifest under `~/.codex/` |
-| Copilot | copy skills as `.github/skills/ai-workflows-*`, agents as `.github/agents/ai-workflows-*`, and config/registry/instructions/manifest into `.github/ai-workflows/` | same layout under `~/.github/` |
-
-For legacy Codex skill discovery, use `.codex/skills/` under the selected scope root instead of `.agents/skills/`.
-
-To test this package as a local Codex plugin, build or copy the plugin template from `packages/codex-plugin/ai-workflows/` into an actual marketplace root that matches `marketplaces/codex-local/marketplace.json`. Do not add root-level `.codex-plugin/` or `.agents/plugins/` files to this source repository.
+The Codex plugin and marketplace files are templates under `packages/codex-plugin/` and `marketplaces/codex-local/`. Copy them into an actual marketplace root when testing a plugin installation.
 
 ## Consistency Checker
 

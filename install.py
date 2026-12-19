@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install ai-workflows skills and a selected runtime adapter into another repository."""
+"""Install independent skills or the coordinated workflow into another repository."""
 
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ from typing import Callable, List
 
 CODEX_PROJECT_ADAPTER_ENTRIES = ("role-registry.toml", "config.toml")
 COPILOT_PROJECT_ADAPTER_ENTRIES = ("role-registry.toml", "config.toml")
-CODEX_ADAPTER_ROOT = Path("adapters") / "codex"
-COPILOT_ADAPTER_ROOT = Path("adapters") / "copilot"
+CODEX_ADAPTER_ROOT = Path("workflows") / "adapters" / "codex"
+COPILOT_ADAPTER_ROOT = Path("workflows") / "adapters" / "copilot"
 LIBRARY_NAME = "ai-workflows"
 MANIFEST_SCHEMA_VERSION = 2
 MANAGED_HEADER = "Managed by ai-workflows. Source files live in the ai-workflows library."
@@ -40,7 +40,7 @@ class ManifestEntry:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
-            "Install ai-workflows skills and the selected runtime adapter into "
+            "Install skills or the coordinated workflow into "
             "a target repository or user profile."
         )
     )
@@ -48,7 +48,7 @@ def parse_args() -> argparse.Namespace:
         "--runtime",
         choices=("codex", "copilot"),
         required=True,
-        help="Runtime adapter to install. Must be either 'codex' or 'copilot'.",
+        help="Target runtime. Must be either 'codex' or 'copilot'.",
     )
     parser.add_argument(
         "--target",
@@ -67,6 +67,11 @@ def parse_args() -> argparse.Namespace:
         help="Print planned changes without writing files.",
     )
     parser.add_argument(
+        "--workflow",
+        action="store_true",
+        help="Install or uninstall the coordinated workflow and its adapter.",
+    )
+    parser.add_argument(
         "--no-skills",
         action="store_true",
         help="Do not install skill packages.",
@@ -76,7 +81,7 @@ def parse_args() -> argparse.Namespace:
         action="append",
         choices=("yagni", "plan-and-delegate", "code-health"),
         help="Install or uninstall one standalone skill. May be specified more than once. "
-        "Without --skill, the workflow bundle is selected.",
+        "Without --skill, all independent skills are selected.",
     )
     parser.add_argument(
         "--no-adapter",
@@ -90,22 +95,12 @@ def parse_args() -> argparse.Namespace:
         help="Install into the target repository or the current user's profile. Defaults to project.",
     )
     parser.add_argument(
-        "--legacy-codex-skills",
-        action="store_true",
-        help="For --runtime codex only: use the legacy .codex/skills destination for the selected scope.",
-    )
-    parser.add_argument(
         "--namespace",
         default=LIBRARY_NAME,
         help=(
             "Prefix deployed skills and agents with this namespace. Defaults to 'ai-workflows'. "
-            "Use --legacy-names to preserve the old flat deployed names."
+            "The default namespace is ai-workflows."
         ),
-    )
-    parser.add_argument(
-        "--legacy-names",
-        action="store_true",
-        help="Deploy skills and agents with their historical flat names instead of namespace-prefixed names.",
     )
     parser.add_argument(
         "--uninstall",
@@ -116,7 +111,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def workflow_skills_root(source_root: Path) -> Path:
-    return source_root / "workflow" / "skills"
+    return source_root / "workflows" / "skills"
 
 
 def standalone_skills_root(source_root: Path) -> Path:
@@ -127,7 +122,7 @@ def skill_collection_from_source(source: str | None) -> str:
     if source is None:
         return "workflow"
     normalized = source.replace("\\", "/")
-    if normalized.startswith("workflow/skills/"):
+    if normalized.startswith(("workflow/skills/", "workflows/skills/")):
         return "workflow"
     if normalized.startswith("skills/"):
         name = normalized.split("/")[1] if len(normalized.split("/")) > 1 else ""
@@ -164,7 +159,7 @@ def ensure_source_layout(source_root: Path, runtime: str, needs_skills: bool, ne
 def validate_namespace(namespace: str) -> str:
     namespace = namespace.strip()
     if not namespace:
-        raise ValueError("--namespace must not be empty unless --legacy-names is used.")
+        raise ValueError("--namespace must not be empty.")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", namespace):
         raise ValueError("--namespace may contain only letters, numbers, hyphens, and underscores.")
     return namespace
@@ -403,8 +398,6 @@ def copy_codex_skill_metadata(
 
 def codex_skills_dest(target_root: Path, args: argparse.Namespace) -> Path:
     scope_root = Path.home() if args.scope == "user" else target_root
-    if args.legacy_codex_skills:
-        return scope_root / ".codex" / "skills"
     return scope_root / ".agents" / "skills"
 
 
@@ -717,16 +710,17 @@ def main() -> int:
     target_root = args.target.resolve()
 
     try:
-        if not args.legacy_names:
-            args.namespace = validate_namespace(args.namespace)
+        args.legacy_names = False
+        args.namespace = validate_namespace(args.namespace)
         args.skill = list(dict.fromkeys(args.skill or []))
-        if args.skill:
+        if args.workflow and args.skill:
+            raise ValueError("--workflow cannot be combined with --skill.")
+        if not args.workflow:
+            args.skill = args.skill or ["yagni", "plan-and-delegate", "code-health"]
             args.no_adapter = True
         if args.no_skills and args.no_adapter:
             if not args.uninstall:
                 raise ValueError("Nothing to install: both --no-skills and --no-adapter were passed.")
-        if args.runtime == "copilot" and args.legacy_codex_skills:
-            raise ValueError("--legacy-codex-skills is only supported with --runtime codex.")
 
         if args.uninstall and (args.no_skills or (args.no_adapter and not args.skill)):
             raise ValueError("--uninstall removes the manifest-managed deployment; do not combine it with --no-skills or --no-adapter.")

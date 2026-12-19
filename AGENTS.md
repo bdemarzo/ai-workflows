@@ -8,21 +8,21 @@ Use this file for repo-specific operating rules when changing skills, adapters, 
 
 ## Source Of Truth
 
-- `workflow/skills/` is the canonical source for coordinated workflow skill packages. `skills/` is the canonical source for independently usable portable skills.
-- `README.md` is the canonical human-facing description of the overall catalog, including workflow stages, artifact paths, install behavior, and adapter/package guidance.
-- `adapters/` contains runtime-specific persona/config/metadata source only; it must not become a second source of truth for stage behavior.
+- `workflows/skills/` is the canonical source for coordinated workflow skill packages. `skills/` is the canonical source for independently usable portable skills.
+- `README.md` describes the independent skills and installation. `workflows/README.md` describes the workflow contract and adapter guidance.
+- `workflows/adapters/` contains runtime-specific persona/config/metadata source only; it must not become a second source of truth for stage behavior.
 - Keep skill folder names and `name:` frontmatter aligned; keep workflow stage names in the README and role registries aligned.
 
 ## Layout
 
-- `workflow/skills/<skill>/SKILL.md` - coordinated workflow skill body
+- `workflows/skills/<skill>/SKILL.md` - coordinated workflow skill body
 - `skills/<skill>/SKILL.md` - independent skill body
 - `skills/yagni/`, `skills/plan-and-delegate/`, and `skills/code-health/` - independently usable skills
 - each skill package may have `assets/` and `references/` linked from `SKILL.md`
-- `adapters/codex/` - Codex agents, config, role registry, and skill metadata overlays
-- `adapters/copilot/` - Copilot custom agents, config, role registry, and instructions
-- `packages/codex-plugin/` - Codex plugin package source template
-- `marketplaces/codex-local/` - local marketplace source template
+- `workflows/adapters/codex/` - Codex agents, config, role registry, and skill metadata overlays
+- `workflows/adapters/copilot/` - Copilot custom agents, config, role registry, and instructions
+- `workflows/packages/codex-plugin/` - Codex plugin package source template
+- `workflows/marketplaces/codex-local/` - local marketplace source template
 - `docs/` - supporting docs only
 
 Do not store install-target runtime directories such as root `.codex/`, `.agents/`, `.codex-plugin/`, or adapter-style `.github/` as source layout unless they are unrelated real repository infrastructure.

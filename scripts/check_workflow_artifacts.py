@@ -82,10 +82,10 @@ REVIEW_DIRS = {
     "final",
 }
 
-CODEX_ADAPTER_ROOT = Path("adapters") / "codex"
-COPILOT_ADAPTER_ROOT = Path("adapters") / "copilot"
-CODEX_PLUGIN_TEMPLATE = Path("packages") / "codex-plugin" / "ai-workflows" / ".codex-plugin" / "plugin.json"
-CODEX_MARKETPLACE_TEMPLATE = Path("marketplaces") / "codex-local" / "marketplace.json"
+CODEX_ADAPTER_ROOT = Path("workflows") / "adapters" / "codex"
+COPILOT_ADAPTER_ROOT = Path("workflows") / "adapters" / "copilot"
+CODEX_PLUGIN_TEMPLATE = Path("workflows") / "packages" / "codex-plugin" / "ai-workflows" / ".codex-plugin" / "plugin.json"
+CODEX_MARKETPLACE_TEMPLATE = Path("workflows") / "marketplaces" / "codex-local" / "marketplace.json"
 
 
 @dataclass
@@ -208,7 +208,7 @@ def load_toml(path: Path, findings: list[Finding]) -> dict[str, Any] | None:
 
 def check_skills(root: Path) -> list[Finding]:
     findings: list[Finding] = []
-    skill_roots = (root / "skills", root / "workflow" / "skills")
+    skill_roots = (root / "skills", root / "workflows" / "skills")
 
     for skills_dir in skill_roots:
         if not skills_dir.exists():
@@ -418,7 +418,7 @@ def check_runtime_source_leakage(root: Path) -> list[Finding]:
     ]:
         if path.exists():
             findings.append(
-                Finding("ERROR", path, "Copilot adapter source belongs under adapters/copilot")
+                Finding("ERROR", path, "Copilot adapter source belongs under workflows/adapters/copilot")
             )
 
     return findings
@@ -580,7 +580,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "--root",
         type=Path,
         default=Path.cwd(),
-        help="Repository root containing skills/ and workflow/skills/ (default: current directory).",
+        help="Repository root containing skills/ and workflows/skills/ (default: current directory).",
     )
     parser.add_argument(
         "--dossier",

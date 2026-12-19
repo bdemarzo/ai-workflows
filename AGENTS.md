@@ -8,17 +8,17 @@ Use this file for repo-specific operating rules when changing skills, adapters, 
 
 ## Source Of Truth
 
-- `skills/` is the canonical source for portable skill packages. Workflow-stage skills define the workflow procedure; reusable skills such as `yagni` and `plan-and-delegate` are independently usable and separate from the stage sequence.
+- `workflow/skills/` is the canonical source for coordinated workflow skill packages. `skills/` is the canonical source for independently usable portable skills.
 - `README.md` is the canonical human-facing description of the overall catalog, including workflow stages, artifact paths, install behavior, and adapter/package guidance.
 - `adapters/` contains runtime-specific persona/config/metadata source only; it must not become a second source of truth for stage behavior.
 - Keep skill folder names and `name:` frontmatter aligned; keep workflow stage names in the README and role registries aligned.
 
 ## Layout
 
-- `skills/<skill>/SKILL.md` - canonical skill body
-- `skills/yagni/` and `skills/plan-and-delegate/` - reusable portable skills, separate from the workflow stage sequence
-- `skills/<skill>/assets/` - skill-local templates
-- `skills/<skill>/references/` - progressive-disclosure reference docs linked from `SKILL.md`
+- `workflow/skills/<skill>/SKILL.md` - coordinated workflow skill body
+- `skills/<skill>/SKILL.md` - independent skill body
+- `skills/yagni/`, `skills/plan-and-delegate/`, and `skills/code-health/` - independently usable skills
+- each skill package may have `assets/` and `references/` linked from `SKILL.md`
 - `adapters/codex/` - Codex agents, config, role registry, and skill metadata overlays
 - `adapters/copilot/` - Copilot custom agents, config, role registry, and instructions
 - `packages/codex-plugin/` - Codex plugin package source template

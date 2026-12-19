@@ -6,12 +6,13 @@ One part of the catalog is a guided product and engineering workflow where the a
 
 ## What Ships
 
-### Reusable skills
+### Independent skills
 
 - `yagni`: evaluates whether complexity is justified and guides simplification.
 - `plan-and-delegate`: orchestrates planning and delegation for implementation work.
+- `code-health`: assesses codebases for evidence-based maintainability improvements.
 
-These reusable skills can be used independently. They are not workflow stages and are not role-registry entries.
+These skills are standalone packages in `skills/`. They are not workflow stages or role-registry entries, and can be installed individually.
 
 ### Workflow-stage skills
 
@@ -29,7 +30,7 @@ These reusable skills can be used independently. They are not workflow stages an
   - `final-review`
 - `skeptical-review`: optional manual pressure-test outside the main workflow.
 
-The workflow phase order, stage names, registry bindings, and runtime adapter behavior remain the contract described below.
+Workflow skills live together in `workflow/skills/`. Their phase order, stage names, registry bindings, and runtime adapter behavior remain the contract described below.
 
 ### Runtime adapters
 
@@ -167,7 +168,7 @@ Before docs close-out, run a drift sweep across the idea, spec, plan, execution 
 
 ## Runtime Adapters
 
-The portable workflow contract lives in `skills/`. Runtime adapter source files live under `adapters/` so this repository does not accidentally behave like an already-installed Codex or Copilot target. The installer is responsible for writing real runtime directories such as `.codex/`, `.agents/`, and `.github/` into a target repository or user profile.
+The portable workflow contract lives in `workflow/skills/`; independent skill packages live in `skills/`. Runtime adapter source files live under `adapters/` so this repository does not accidentally behave like an already-installed Codex or Copilot target. The installer is responsible for writing real runtime directories such as `.codex/`, `.agents/`, and `.github/` into a target repository or user profile.
 
 Registry `allowed_substitutions` entries are persona labels; paired `allowed_substitution_agents` entries are the concrete runtime agent IDs to use when that substitution is selected.
 
@@ -249,7 +250,14 @@ python C:\path\to\ai-workflows\install.py --runtime codex
 python C:\path\to\ai-workflows\install.py --runtime copilot
 ```
 
-For Codex, this installs:
+Install independent skills without the workflow bundle or runtime adapter:
+
+```powershell
+python C:\path\to\ai-workflows\install.py --runtime codex --skill yagni
+python C:\path\to\ai-workflows\install.py --runtime copilot --skill plan-and-delegate --skill code-health
+```
+
+By default, installation deploys the coordinated workflow bundle and its runtime adapter. For Codex, this installs:
 
 - namespaced skill packages into `.agents/skills/ai-workflows-*`
 - namespaced persona agents into `~/.codex/agents/ai-workflows-*`
@@ -273,11 +281,12 @@ Useful installer options:
 - `--namespace <name>`: prefix deployed skills and agents; defaults to `ai-workflows`
 - `--legacy-names`: preserve the older flat deployed names instead of namespace-prefixed names
 - `--uninstall`: remove files recorded in the selected runtime/scope manifest
+- `--skill <name>`: install or uninstall an independent skill. Repeat for `yagni`, `plan-and-delegate`, and `code-health`. A standalone selection never installs an adapter.
 - `--no-adapter`: install only skills
 - `--no-skills`: install only the adapter
 - `--target <path>`: install into a specific existing directory
 
-By default, installed files are namespace-prefixed so they are easy to distinguish from project-local skills and agents. The installer rewrites deployed skill frontmatter, deployed agent names, and the installed role registry so official bindings point at the namespaced agents. It also writes a manifest under the runtime's `ai-workflows` directory. Later installs overwrite the ai-workflows target files so stale pre-manifest or older managed installs upgrade cleanly. `--uninstall` removes only paths recorded in the manifest. For Codex project-scope installs, the manifest may include absolute managed entries under `~/.codex/agents` because Codex discovers agents from the user profile.
+By default, installed files are namespace-prefixed so they are easy to distinguish from project-local skills and agents. The installer rewrites deployed skill frontmatter, deployed agent names, and the installed role registry so official bindings point at the namespaced agents. It writes one manifest under the runtime's `ai-workflows` directory and retains entries for independently selected packages across workflow bundle upgrades. `--uninstall` without `--skill` removes the workflow bundle while preserving independent skills. `--uninstall --skill <name>` removes only the selected independent skill. For Codex project-scope installs, the manifest may include absolute managed entries under `~/.codex/agents` because Codex discovers agents from the user profile.
 
 Manual install is also supported:
 
@@ -308,7 +317,8 @@ The checker fails on structural errors such as missing skill files, mismatched s
 
 ## Repository Layout
 
-- `skills/`: canonical portable skill packages
+- `skills/`: canonical independent portable skill packages
+- `workflow/skills/`: canonical coordinated workflow skill packages
 - `adapters/`: optional runtime adapter source files
 - `packages/`: optional package source templates
 - `marketplaces/`: optional marketplace source templates

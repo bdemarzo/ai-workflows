@@ -20,7 +20,7 @@ COPILOT_PROJECT_ADAPTER_ENTRIES = ("role-registry.toml", "config.toml")
 CODEX_ADAPTER_ROOT = Path("adapters") / "codex"
 COPILOT_ADAPTER_ROOT = Path("adapters") / "copilot"
 LIBRARY_NAME = "ai-workflows"
-MANIFEST_SCHEMA_VERSION = 1
+MANIFEST_SCHEMA_VERSION = 2
 MANAGED_HEADER = "Managed by ai-workflows. Source files live in the ai-workflows library."
 
 
@@ -72,6 +72,13 @@ def parse_args() -> argparse.Namespace:
         help="Do not install skill packages.",
     )
     parser.add_argument(
+        "--skill",
+        action="append",
+        choices=("yagni", "plan-and-delegate", "code-health"),
+        help="Install or uninstall one standalone skill. May be specified more than once. "
+        "Without --skill, the workflow bundle is selected.",
+    )
+    parser.add_argument(
         "--no-adapter",
         action="store_true",
         help="Do not install the selected runtime adapter layer.",
@@ -108,11 +115,37 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def ensure_source_layout(source_root: Path, runtime: str, needs_skills: bool, needs_adapter: bool) -> None:
+def workflow_skills_root(source_root: Path) -> Path:
+    return source_root / "workflow" / "skills"
+
+
+def standalone_skills_root(source_root: Path) -> Path:
+    return source_root / "skills"
+
+
+def skill_collection_from_source(source: str | None) -> str:
+    if source is None:
+        return "workflow"
+    normalized = source.replace("\\", "/")
+    if normalized.startswith("workflow/skills/"):
+        return "workflow"
+    if normalized.startswith("skills/"):
+        name = normalized.split("/")[1] if len(normalized.split("/")) > 1 else ""
+        return "standalone" if name in {"yagni", "plan-and-delegate", "code-health"} else "workflow"
+    return "workflow"
+
+
+def ensure_source_layout(source_root: Path, runtime: str, needs_skills: bool, needs_adapter: bool, selected_skills: list[str]) -> None:
     if needs_skills:
-        skills_root = source_root / "skills"
-        if not skills_root.is_dir():
-            raise FileNotFoundError(f"Missing source skills directory: {skills_root}")
+        if selected_skills:
+            skills_root = standalone_skills_root(source_root)
+            for skill_name in selected_skills:
+                if not (skills_root / skill_name / "SKILL.md").is_file():
+                    raise FileNotFoundError(f"Missing standalone skill package: {skills_root / skill_name}")
+        else:
+            skills_root = workflow_skills_root(source_root)
+            if not skills_root.is_dir():
+                raise FileNotFoundError(f"Missing source workflow skills directory: {skills_root}")
 
     if not needs_adapter:
         return
@@ -379,6 +412,14 @@ def copilot_scope_root(target_root: Path, args: argparse.Namespace) -> Path:
     return Path.home() if args.scope == "user" else target_root
 
 
+def selected_skill_dirs(source_root: Path, selected_skills: list[str]) -> list[Path]:
+    if selected_skills:
+        root = standalone_skills_root(source_root)
+        return [root / skill_name for skill_name in selected_skills]
+    root = workflow_skills_root(source_root)
+    return sorted(path for path in root.iterdir() if path.is_dir())
+
+
 def install_skills(
     source_root: Path,
     target_root: Path,
@@ -387,13 +428,12 @@ def install_skills(
     previous_managed_paths: set[Path],
     manifest_entries: list[ManifestEntry],
 ) -> None:
-    source_skills = source_root / "skills"
     if args.runtime == "codex":
         dest_skills = codex_skills_dest(target_root, args)
     else:
         dest_skills = copilot_scope_root(target_root, args) / ".github" / "skills"
 
-    for skill_dir in sorted(path for path in source_skills.iterdir() if path.is_dir()):
+    for skill_dir in selected_skill_dirs(source_root, args.skill):
         skill_file = skill_dir / "SKILL.md"
         if not skill_file.is_file():
             raise FileNotFoundError(f"Skill directory is missing SKILL.md: {skill_dir}")
@@ -548,6 +588,7 @@ def write_manifest(
     target_root: Path,
     args: argparse.Namespace,
     manifest_entries: list[ManifestEntry],
+    retained_entries: list[dict[str, object]],
 ) -> None:
     scope_root = scope_root_for(args.runtime, target_root, args)
     manifest = {
@@ -559,10 +600,10 @@ def write_manifest(
         "legacy_names": bool(args.legacy_names),
         "installed_at": datetime.now(timezone.utc).isoformat(),
         "source_root": str(source_root),
-        "entries": [
-            manifest_entry_to_dict(entry, scope_root)
-            for entry in sorted(manifest_entries, key=lambda item: str(item.path))
-        ],
+        "entries": sorted(
+            [*retained_entries, *(manifest_entry_to_dict(entry, scope_root) for entry in manifest_entries)],
+            key=lambda item: str(item.get("path", "")),
+        ),
     }
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -579,6 +620,22 @@ def remove_empty_parents(path: Path, stop_at: Path) -> None:
         current = current.parent
 
 
+def selected_manifest_entries(entries: list[object], selected_skills: list[str]) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
+    removed: list[dict[str, object]] = []
+    retained: list[dict[str, object]] = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        source = entry.get("source")
+        normalized = source.replace("\\", "/") if isinstance(source, str) else None
+        if selected_skills:
+            matches = any(normalized == f"skills/{skill_name}" for skill_name in selected_skills)
+        else:
+            matches = skill_collection_from_source(normalized) == "workflow"
+        (removed if matches else retained).append(entry)
+    return removed, retained
+
+
 def uninstall_from_manifest(manifest_path: Path, target_root: Path, args: argparse.Namespace, result: InstallResult) -> None:
     manifest = load_manifest(manifest_path)
     if manifest is None:
@@ -589,8 +646,9 @@ def uninstall_from_manifest(manifest_path: Path, target_root: Path, args: argpar
     if not isinstance(entries, list):
         raise ValueError(f"Invalid manifest entries in: {manifest_path}")
 
+    selected_entries, retained_entries = selected_manifest_entries(entries, args.skill)
     allowed_roots = uninstall_allowed_roots(args.runtime, target_root, args)
-    for entry in sorted(entries, key=lambda item: str(item.get("path", "")), reverse=True):
+    for entry in sorted(selected_entries, key=lambda item: str(item.get("path", "")), reverse=True):
         if not isinstance(entry, dict) or not isinstance(entry.get("path"), str):
             continue
         path = Path(entry["path"])
@@ -605,11 +663,38 @@ def uninstall_from_manifest(manifest_path: Path, target_root: Path, args: argpar
             remove_empty_parents(path, uninstall_stop_root(path, allowed_roots))
         result.removed.append(path)
 
-    if manifest_path.exists():
+    if retained_entries:
+        if not args.dry_run:
+            manifest = dict(manifest)
+            manifest["schema_version"] = MANIFEST_SCHEMA_VERSION
+            manifest["entries"] = retained_entries
+            manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    elif manifest_path.exists():
         if not args.dry_run:
             manifest_path.unlink()
             remove_empty_parents(manifest_path, scope_root)
         result.removed.append(manifest_path)
+
+
+def retained_entries_for_install(
+    previous_manifest: dict | None,
+    new_entries: list[ManifestEntry],
+    scope_root: Path,
+) -> list[dict[str, object]]:
+    if not previous_manifest or not isinstance(previous_manifest.get("entries"), list):
+        return []
+    replaced_paths = [entry.path.resolve() for entry in new_entries]
+    retained: list[dict[str, object]] = []
+    for entry in previous_manifest["entries"]:
+        if not isinstance(entry, dict) or not isinstance(entry.get("path"), str):
+            continue
+        previous_path = Path(entry["path"])
+        if not previous_path.is_absolute():
+            previous_path = scope_root / previous_path
+        if any(is_same_or_child(previous_path, replaced_path) for replaced_path in replaced_paths):
+            continue
+        retained.append(entry)
+    return retained
 
 
 def print_summary(result: InstallResult, dry_run: bool) -> None:
@@ -634,16 +719,20 @@ def main() -> int:
     try:
         if not args.legacy_names:
             args.namespace = validate_namespace(args.namespace)
+        args.skill = list(dict.fromkeys(args.skill or []))
+        if args.skill:
+            args.no_adapter = True
         if args.no_skills and args.no_adapter:
-            raise ValueError("Nothing to install: both --no-skills and --no-adapter were passed.")
+            if not args.uninstall:
+                raise ValueError("Nothing to install: both --no-skills and --no-adapter were passed.")
         if args.runtime == "copilot" and args.legacy_codex_skills:
             raise ValueError("--legacy-codex-skills is only supported with --runtime codex.")
 
-        if args.uninstall and (args.no_skills or args.no_adapter):
+        if args.uninstall and (args.no_skills or (args.no_adapter and not args.skill)):
             raise ValueError("--uninstall removes the manifest-managed deployment; do not combine it with --no-skills or --no-adapter.")
 
         if not args.uninstall:
-            ensure_source_layout(source_root, args.runtime, not args.no_skills, not args.no_adapter)
+            ensure_source_layout(source_root, args.runtime, not args.no_skills, not args.no_adapter, args.skill)
         if args.scope == "project" and not target_root.is_dir():
             raise FileNotFoundError(f"Target repository root does not exist: {target_root}")
 
@@ -678,7 +767,8 @@ def main() -> int:
             install_adapter(source_root, target_root, args, result, previous_managed_paths, manifest_entries)
 
         if not args.dry_run:
-            write_manifest(manifest_path, source_root, target_root, args, manifest_entries)
+            retained_entries = retained_entries_for_install(previous_manifest, manifest_entries, scope_root)
+            write_manifest(manifest_path, source_root, target_root, args, manifest_entries, retained_entries)
         result.installed.append(manifest_path)
 
         print_summary(result, args.dry_run)

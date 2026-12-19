@@ -208,28 +208,28 @@ def load_toml(path: Path, findings: list[Finding]) -> dict[str, Any] | None:
 
 def check_skills(root: Path) -> list[Finding]:
     findings: list[Finding] = []
-    skills_dir = root / "skills"
+    skill_roots = (root / "skills", root / "workflow" / "skills")
 
-    if not skills_dir.exists():
-        findings.append(Finding("ERROR", skills_dir, "skills directory is missing"))
-        return findings
-
-    for skill_dir in sorted(p for p in skills_dir.iterdir() if p.is_dir()):
-        skill_file = skill_dir / "SKILL.md"
-        if not skill_file.exists():
-            findings.append(Finding("ERROR", skill_dir, "missing SKILL.md"))
+    for skills_dir in skill_roots:
+        if not skills_dir.exists():
+            findings.append(Finding("ERROR", skills_dir, "skills directory is missing"))
             continue
+        for skill_dir in sorted(p for p in skills_dir.iterdir() if p.is_dir()):
+            skill_file = skill_dir / "SKILL.md"
+            if not skill_file.exists():
+                findings.append(Finding("ERROR", skill_dir, "missing SKILL.md"))
+                continue
 
-        text = read_text(skill_file)
-        name = find_frontmatter_name(text)
-        if name != skill_dir.name:
-            findings.append(
-                Finding(
-                    "ERROR",
-                    skill_file,
-                    f"frontmatter name {name!r} does not match folder {skill_dir.name!r}",
+            text = read_text(skill_file)
+            name = find_frontmatter_name(text)
+            if name != skill_dir.name:
+                findings.append(
+                    Finding(
+                        "ERROR",
+                        skill_file,
+                        f"frontmatter name {name!r} does not match folder {skill_dir.name!r}",
+                    )
                 )
-            )
 
     return findings
 
@@ -580,7 +580,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "--root",
         type=Path,
         default=Path.cwd(),
-        help="Repository root containing skills/ (default: current directory).",
+        help="Repository root containing skills/ and workflow/skills/ (default: current directory).",
     )
     parser.add_argument(
         "--dossier",

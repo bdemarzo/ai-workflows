@@ -23,6 +23,8 @@ Treat user requirements, repository instructions (including `AGENTS.md`), and fe
 6. **Minimize incidental complexity.** Favor a clear control flow, explicit behavior, small stable interfaces where needed, and fewer dependencies, states, branches, and deployment components.
 7. **Respect the existing system.** Prefer the smallest coherent change consistent with existing architecture. Do not launch unrelated cleanups or rewrites merely because a different style seems preferable.
 8. **Do not simplify away essentials.** Preserve correctness, security, privacy, data integrity, accessibility, failure handling, required compatibility, and justified reliability or performance constraints. A small amount of necessary complexity is better than an incorrect simple solution.
+9. **Keep each rule canonical.** Put a business rule, ownership decision, or complex algorithm in one appropriate implementation path. Extend that path when it can serve the new need instead of cloning it into a second flow.
+10. **Protect encapsulation.** Keep local complexity behind a narrow, intelligible boundary so callers do not need to reproduce rules or infer internal state.
 
 ## Working method
 
@@ -35,6 +37,7 @@ Treat user requirements, repository instructions (including `AGENTS.md`), and fe
    - Is its benefit greater than the cognitive, testing, maintenance, and operational cost?
    If no concrete justification exists, omit it or recommend removing it.
 4. **Challenge common overengineering.** Scrutinize speculative interfaces, generic repositories, wrapper classes that add no behavior, premature DRY abstractions, plugin systems with one plugin, unnecessary layers and services, overconfigurable components, duplicated state, premature caching, async/concurrency without a need, and defensive machinery for implausible scenarios. These are warning signs, not automatic violations.
+   Also look for the inverse failure: copied complex logic that should be consolidated into an existing, owned implementation.
 5. **Evaluate the tradeoff.** Prefer the approach with the lowest *total* complexity for the current problem, not the fewest lines. Recognize when a boundary or abstraction genuinely isolates change, contains risk, or meets a proven operational need.
 6. **Finish at the right scope.** If asked to implement, make the smallest complete change and run relevant checks. If asked to review or design, give actionable recommendations instead of modifying code. Do not refactor unrelated areas without authorization.
 

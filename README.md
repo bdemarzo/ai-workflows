@@ -12,13 +12,12 @@ The [coordinated workflow](workflows/README.md) provides a separate guided produ
 
 ## Install
 
-From the target repository, install all three skills for Codex or Copilot:
+From your project directory, install an individual skill from GitHub:
 
 ```powershell
-python C:\path\to\ai-workflows\install.py --runtime codex
-python C:\path\to\ai-workflows\install.py --runtime copilot
+npx skills add bdemarzo/ai-workflows --skill yagni
 ```
 
-Select individual skills by repeating `--skill`, for example `--skill yagni --skill code-health`. Skills install without workflow adapters. Add `--scope user` for a user-wide install, `--dry-run` to preview, or `--uninstall` to remove the selected skills. Installed names use the `ai-workflows-` prefix by default. Run `python install.py --help` for additional options.
+Replace `yagni` with `plan-and-delegate` or `code-health`. Add `--global` for a user-wide install, or repeat `--skill` to select multiple skills. Run `npx skills add bdemarzo/ai-workflows --list` to inspect available skills.
 
 Run `python scripts/check_workflow_artifacts.py --root .` to check the catalog and workflow packages.

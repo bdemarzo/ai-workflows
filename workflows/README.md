@@ -1,6 +1,12 @@
 # Coordinated workflow
 
-Install the workflow and its runtime adapter with `python install.py --runtime codex --workflow` or `--runtime copilot --workflow`. Run from a target repository or pass `--target`. Add `--uninstall` to remove the workflow.
+From a target repository, install the workflow and its runtime adapter with:
+
+```powershell
+python C:\path\to\ai-workflows\workflows\install.py --runtime codex
+```
+
+Use `--runtime copilot` for GitHub Copilot, `--global` for a user-wide install, or `--uninstall` to remove the workflow. Run `python C:\path\to\ai-workflows\workflows\install.py --help` for options.
 
 ## Core Model
 

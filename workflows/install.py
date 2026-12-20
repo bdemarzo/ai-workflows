@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install independent skills or the coordinated workflow into another repository."""
+"""Install the coordinated workflow into another repository."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ class ManifestEntry:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
-            "Install skills or the coordinated workflow into "
+            "Install the coordinated workflow into "
             "a target repository or user profile."
         )
     )
@@ -48,7 +48,7 @@ def parse_args() -> argparse.Namespace:
         "--runtime",
         choices=("codex", "copilot"),
         required=True,
-        help="Target runtime. Must be either 'codex' or 'copilot'.",
+        help="Target runtime: codex or copilot.",
     )
     parser.add_argument(
         "--target",
@@ -67,26 +67,20 @@ def parse_args() -> argparse.Namespace:
         help="Print planned changes without writing files.",
     )
     parser.add_argument(
-        "--workflow",
-        action="store_true",
-        help="Install or uninstall the coordinated workflow and its adapter.",
-    )
-    parser.add_argument(
         "--no-skills",
         action="store_true",
         help="Do not install skill packages.",
     )
     parser.add_argument(
-        "--skill",
-        action="append",
-        choices=("yagni", "plan-and-delegate", "code-health"),
-        help="Install or uninstall one standalone skill. May be specified more than once. "
-        "Without --skill, all independent skills are selected.",
-    )
-    parser.add_argument(
         "--no-adapter",
         action="store_true",
         help="Do not install the selected runtime adapter layer.",
+    )
+    parser.add_argument(
+        "--global",
+        dest="global_install",
+        action="store_true",
+        help="Install into the user profile.",
     )
     parser.add_argument(
         "--scope",
@@ -114,10 +108,6 @@ def workflow_skills_root(source_root: Path) -> Path:
     return source_root / "workflows" / "skills"
 
 
-def standalone_skills_root(source_root: Path) -> Path:
-    return source_root / "skills"
-
-
 def skill_collection_from_source(source: str | None) -> str:
     if source is None:
         return "workflow"
@@ -132,15 +122,9 @@ def skill_collection_from_source(source: str | None) -> str:
 
 def ensure_source_layout(source_root: Path, runtime: str, needs_skills: bool, needs_adapter: bool, selected_skills: list[str]) -> None:
     if needs_skills:
-        if selected_skills:
-            skills_root = standalone_skills_root(source_root)
-            for skill_name in selected_skills:
-                if not (skills_root / skill_name / "SKILL.md").is_file():
-                    raise FileNotFoundError(f"Missing standalone skill package: {skills_root / skill_name}")
-        else:
-            skills_root = workflow_skills_root(source_root)
-            if not skills_root.is_dir():
-                raise FileNotFoundError(f"Missing source workflow skills directory: {skills_root}")
+        skills_root = workflow_skills_root(source_root)
+        if not skills_root.is_dir():
+            raise FileNotFoundError(f"Missing source workflow skills directory: {skills_root}")
 
     if not needs_adapter:
         return
@@ -406,9 +390,6 @@ def copilot_scope_root(target_root: Path, args: argparse.Namespace) -> Path:
 
 
 def selected_skill_dirs(source_root: Path, selected_skills: list[str]) -> list[Path]:
-    if selected_skills:
-        root = standalone_skills_root(source_root)
-        return [root / skill_name for skill_name in selected_skills]
     root = workflow_skills_root(source_root)
     return sorted(path for path in root.iterdir() if path.is_dir())
 
@@ -706,18 +687,15 @@ def print_summary(result: InstallResult, dry_run: bool) -> None:
 
 def main() -> int:
     args = parse_args()
-    source_root = Path(__file__).resolve().parent
+    source_root = Path(__file__).resolve().parent.parent
     target_root = args.target.resolve()
 
     try:
+        if args.global_install:
+            args.scope = "user"
         args.legacy_names = False
         args.namespace = validate_namespace(args.namespace)
-        args.skill = list(dict.fromkeys(args.skill or []))
-        if args.workflow and args.skill:
-            raise ValueError("--workflow cannot be combined with --skill.")
-        if not args.workflow:
-            args.skill = args.skill or ["yagni", "plan-and-delegate", "code-health"]
-            args.no_adapter = True
+        args.skill = []
         if args.no_skills and args.no_adapter:
             if not args.uninstall:
                 raise ValueError("Nothing to install: both --no-skills and --no-adapter were passed.")
@@ -739,7 +717,7 @@ def main() -> int:
         if writes_to_source_repo and not args.dry_run:
             raise ValueError(
                 "Target is the ai-workflows source repo or one of its subdirectories. Run this from a target repo, "
-                "pass --target, use --scope user, or use --dry-run to inspect planned changes."
+                "pass --target, use --global, or use --dry-run to inspect planned changes."
             )
 
         result = InstallResult(installed=[], removed=[])

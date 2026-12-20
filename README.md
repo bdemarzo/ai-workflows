@@ -8,7 +8,7 @@ Independent portable skills for software development.
 - [plan-and-delegate](skills/plan-and-delegate/SKILL.md) plans and delegates implementation work.
 - [code-health](skills/code-health/SKILL.md) identifies maintainability improvements.
 
-The [coordinated workflow](workflows/README.md) provides a separate guided product and engineering process with runtime adapters.
+The [AI software delivery workflow](workflows/README.md) guides work from idea through specification, planning, implementation, review, and documentation, with human approval at key stages.
 
 ## Install
 

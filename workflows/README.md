@@ -1,4 +1,6 @@
-# Coordinated workflow
+# AI software delivery workflow
+
+A guided process for turning an idea or requested change into reviewed software. Specialized AI agents draft, implement, and review each stage, while a human approves key decisions and the active session orchestrates the work.
 
 From a target repository, install the workflow and its runtime adapter with:
 
